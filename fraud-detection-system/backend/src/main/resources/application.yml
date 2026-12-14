@@ -1,0 +1,62 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: fraud-detection-engine
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/frauddb}
+    username: ${SPRING_DATASOURCE_USERNAME:frauduser}
+    password: ${SPRING_DATASOURCE_PASSWORD:fraudpass}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: fraud-detection-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.frauddetect.dto"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+fraud-detection:
+  kafka:
+    transactions-topic: transactions
+    alerts-topic: alerts
+  ml-service:
+    url: ${FRAUD_ML_SERVICE_URL:http://localhost:5001/score}
+  simulator:
+    enabled: true
+    interval-ms: 1200
+    user-count: 200
+    seed-history-per-user: 8
+  features:
+    # Minimum past transactions before a user's history is trusted.
+    min-history: 5
+    # Replay-speed factor. The demo generates ~1 txn/sec, far faster than real
+    # life, so real gaps between a user's transactions are multiplied by this
+    # to give "simulated seconds". Set to 1 for real production traffic.
+    time-scale: ${FRAUD_TIME_SCALE:60}
+    # Velocity window, in simulated seconds (divided by time-scale in real time).
+    velocity-window-seconds: 600
+  risk:
+    auto-flag-threshold: 0.75
+    high-amount-threshold: 100000
+
+logging:
+  level:
+    com.frauddetect: INFO
